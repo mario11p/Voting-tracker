@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jamaican Parliament - MP Voting Records</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --parliament-red: #9E1B32;
+            --parliament-dark-red: #7A0026;
+            --parliament-grey: #F1F1F1;
+            --parliament-dark-grey: #333333;
+            --text-dark: #231F20;
+            --text-light: #5A5A5A;
+            --vote-yes: #2e7d32;
+            --vote-no: #c62828;
+            --vote-abstain: #ff8f00;
+            --vote-absent: #78909c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f9f9f9;
+            color: var(--text-dark);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(to right, var(--parliament-red) 0%, var(--parliament-dark-red) 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 2.4rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .controls {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            height: fit-content;
+        }
+        
+        .search-box {
+            display: flex;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .search-box input {
+            flex: 1;
+            padding: 0.8rem 1.2rem;
+            border: 1px solid #ddd;
+            font-size: 1rem;
+            outline: none;
+        }
+        
+        .search-box button {
+            background-color: var(--parliament-red);
+            color: white;
+            border: none;
+            padding: 0 1.5rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 600;
+        }
+        
+        .search-box button:hover {
+            background-color: var(--parliament-dark-red);
+        }
+        
+        .filters h3 {
+            margin-bottom: 1.2rem;
+            padding-bottom: 0.7rem;
+            border-bottom: 1px solid var(--parliament-grey);
+            color: var(--parliament-dark-red);
+            font-size: 1.3rem;
+        }
+        
+        .filter-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .filter-group h4 {
+            margin-bottom: 0.7rem;
+            font-size: 1rem;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filter-group h4 i {
+            color: var(--parliament-red);
+        }
+        
+        .filter-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+        
+        .filter-options label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            padding: 0.3rem 0.5rem;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        
+        .filter-options label:hover {
+            background-color: var(--parliament-grey);
+        }
+        
+        .filter-options input {
+            cursor: pointer;
+        }
+        
+        .apply-filters {
+            background-color: var(--parliament-red);
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            width: 100%;
+            transition: background-color 0.3s;
+            margin-top: 0.5rem;
+        }
+        
+        .apply-filters:hover {
+            background-color: var(--parliament-dark-red);
+        }
+        
+        .mp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+        }
+        
+        .mp-card {
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-left: 4px solid var(--parliament-red);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .mp-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .mp-header {
+            background-color: var(--parliament-red);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .mp-name {
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        
+        .mp-party {
+            background-color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--parliament-red);
+        }
+        
+        .mp-content {
+            padding: 1.5rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .mp-constituency {
+            font-size: 1.1rem;
+            margin-bottom: 0.7rem;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .mp-constituency i {
+            color: var(--parliament-red);
+        }
+        
+        .mp-details {
+            margin-bottom: 1rem;
+            color: var(--text-light);
+            line-height: 1.5;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .detail-item i {
+            color: var(--parliament-red);
+            width: 20px;
+        }
+        
+        .voting-summary {
+            background-color: var(--parliament-grey);
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+        }
+        
+        .voting-summary h3 {
+            margin-bottom: 0.8rem;
+            color: var(--parliament-dark-red);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .voting-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.8rem;
+        }
+        
+        .stat {
+            text-align: center;
+            padding: 0.8rem;
+            border-radius: 6px;
+            color: white;
+            font-weight: 500;
+        }
+        
+        .stat-yes {
+            background-color: var(--vote-yes);
+        }
+        
+        .stat-no {
+            background-color: var(--vote-no);
+        }
+        
+        .stat-abstain {
+            background-color: var(--vote-abstain);
+        }
+        
+        .stat-absent {
+            background-color: var(--vote-absent);
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        
+        .recent-votes {
+            margin-top: 1.2rem;
+        }
+        
+        .recent-votes h3 {
+            margin-bottom: 0.8rem;
+            color: var(--parliament-dark-red);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .vote-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .vote-item:last-child {
+            border-bottom: none;
+        }
+        
+        .vote-bill {
+            font-weight: 500;
+        }
+        
+        .vote-date {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .vote-position {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .vote-yes {
+            background-color: rgba(46, 125, 50, 0.15);
+            color: var(--vote-yes);
+        }
+        
+        .vote-no {
+            background-color: rgba(198, 40, 40, 0.15);
+            color: var(--vote-no);
+        }
+        
+        .vote-abstain {
+            background-color: rgba(255, 143, 0, 0.15);
+            color: var(--vote-abstain);
+        }
+        
+        .vote-absent {
+            background-color: rgba(120, 144, 156, 0.15);
+            color: var(--vote-absent);
+        }
+        
+        .mp-actions {
+            display: flex;
+            gap: 0.7rem;
+            margin-top: auto;
+            padding-top: 1.2rem;
+        }
+        
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1;
+            justify-content: center;
+        }
+        
+        .btn-primary {
+            background-color: var(--parliament-red);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--parliament-dark-red);
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--parliament-red);
+            color: var(--parliament-red);
+        }
+        
+        .btn-outline:hover {
+            background-color: var(--parliament-red);
+            color: white;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: 250px 1fr;
+            }
+            
+            .mp-grid {
+                grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .mp-grid {
+                grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            }
+            
+            .controls {
+                order: 2;
+            }
+            
+            .mp-content-wrapper {
+                order: 1;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .header p {
+                font-size: 1.1rem;
+            }
+            
+            .mp-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .voting-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .mp-actions {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header {
+                padding: 1.2rem 1.5rem;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .mp-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.7rem;
+            }
+            
+            .voting-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .vote-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+            
+            .vote-position {
+                align-self: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>JAMAICAN PARLIAMENT MP VOTING RECORDS</h1>
+        <p>Track how Members of Parliament vote on legislation and hold your representatives accountable</p>
+    </div>
+    
+    <div class="dashboard">
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" placeholder="Search MPs by name or constituency...">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            
+            <div class="filters">
+                <h3>Filter MPs</h3>
+                
+                <div class="filter-group">
+                    <h4><i class="fas fa-landmark"></i> House</h4>
+                    <div class="filter-options">
+                        <label><input type="checkbox" name="house" value="representatives" checked> House of Representatives</label>
+                        <label><input type="checkbox" name="house" value="senate" checked> Senate</label>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <h4><i class="fas fa-users"></i> Political Party</h4>
+                    <div class="filter-options">
+                        <label><input type="checkbox" name="party" value="jlp" checked> Jamaica Labour Party (JLP)</label>
+                        <label><input type="checkbox" name="party" value="pnp" checked> People's National Party (PNP)</label>
+                        <label><input type="checkbox" name="party" value="independent"> Independent</label>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <h4><i class="fas fa-map-marker-alt"></i> Parish</h4>
+                    <div class="filter-options">
+                        <label><input type="checkbox" name="parish" value="kingston" checked> Kingston & St. Andrew</label>
+                        <label><input type="checkbox" name="parish" value="st-catherine" checked> St. Catherine</label>
+                        <label><input type="checkbox" name="parish" value="clarendon"> Clarendon</label>
+                        <label><input type="checkbox" name="parish" value="manchester"> Manchester</label>
+                        <label><input type="checkbox" name="parish" value="all"> All Parishes</label>
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <h4><i class="fas fa-calendar"></i> Session</h4>
+                    <div class="filter-options">
+                        <label><input type="radio" name="session" value="current" checked> Current Session (2024-2025)</label>
+                        <label><input type="radio" name="session" value="previous"> Previous Session (2023-2024)</label>
+                        <label><input type="radio" name="session" value="all"> All Sessions</label>
+                    </div>
+                </div>
+                
+                <button class="apply-filters">Apply Filters</button>
+            </div>
+        </div>
+        
+        <div class="mp-content-wrapper">
+            <div class="mp-grid">
+                <div class="mp-card">
+                    <div class="mp-header">
+                        <span class="mp-name">Hon. Olivia Grange</span>
+                        <span class="mp-party">JLP</span>
+                    </div>
+                    <div class="mp-content">
+                        <div class="mp-constituency">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>St. Catherine Central</span>
+                        </div>
+                        
+                        <div class="mp-details">
+                            <div class="detail-item">
+                                <i class="fas fa-landmark"></i>
+                                <span>House of Representatives</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-portrait"></i>
+                                <span>Minister of Culture, Gender, Entertainment and Sport</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Member since: 2007</span>
+                            </div>
+                        </div>
+                        
+                        <div class="voting-summary">
+                            <h3><i class="fas fa-chart-pie"></i> Voting Summary (2024-2025)</h3>
+                            <div class="voting-stats">
+                                <div class="stat stat-yes">
+                                    <div class="stat-value">68%</div>
+                                    <div class="stat-label">Yes</div>
+                                </div>
+                                <div class="stat stat-no">
+                                    <div class="stat-value">15%</div>
+                                    <div class="stat-label">No</div>
+                                </div>
+                                <div class="stat stat-abstain">
+                                    <div class="stat-value">7%</div>
+                                    <div class="stat-label">Abstain</div>
+                                </div>
+                                <div class="stat stat-absent">
+                                    <div class="stat-value">10%</div>
+                                    <div class="stat-label">Absent</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="recent-votes">
+                            <h3><i class="fas fa-history"></i> Recent Votes</h3>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Digital Services Tax Act</div>
+                                    <div class="vote-date">Sep 15, 2025</div>
+                                </div>
+                                <span class="vote-position vote-yes">Yes</span>
+                            </div>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Climate Change Amendment</div>
+                                    <div class="vote-date">Sep 10, 2025</div>
+                                </div>
+                                <span class="vote-position vote-no">No</span>
+                            </div>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Education Reform Bill</div>
+                                    <div class="vote-date">Sep 5, 2025</div>
+                                </div>
+                                <span class="vote-position vote-abstain">Abstain</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mp-actions">
+                            <button class="btn btn-primary"><i class="fas fa-download"></i> Full Record</button>
+                            <button class="btn btn-outline"><i class="fas fa-envelope"></i> Contact</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mp-card">
+                    <div class="mp-header">
+                        <span class="mp-name">Hon. Mark Golding</span>
+                        <span class="mp-party">PNP</span>
+                    </div>
+                    <div class="mp-content">
+                        <div class="mp-constituency">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Kingston Southern</span>
+                        </div>
+                        
+                        <div class="mp-details">
+                            <div class="detail-item">
+                                <i class="fas fa-landmark"></i>
+                                <span>House of Representatives</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-portrait"></i>
+                                <span>Opposition Leader</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Member since: 2016</span>
+                            </div>
+                        </div>
+                        
+                        <div class="voting-summary">
+                            <h3><i class="fas fa-chart-pie"></i> Voting Summary (2024-2025)</h3>
+                            <div class="voting-stats">
+                                <div class="stat stat-yes">
+                                    <div class="stat-value">42%</div>
+                                    <div class="stat-label">Yes</div>
+                                </div>
+                                <div class="stat stat-no">
+                                    <div class="stat-value">48%</div>
+                                    <div class="stat-label">No</div>
+                                </div>
+                                <div class="stat stat-abstain">
+                                    <div class="stat-value">5%</div>
+                                    <div class="stat-label">Abstain</div>
+                                </div>
+                                <div class="stat stat-absent">
+                                    <div class="stat-value">5%</div>
+                                    <div class="stat-label">Absent</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="recent-votes">
+                            <h3><i class="fas fa-history"></i> Recent Votes</h3>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Digital Services Tax Act</div>
+                                    <div class="vote-date">Sep 15, 2025</div>
+                                </div>
+                                <span class="vote-position vote-no">No</span>
+                            </div>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Climate Change Amendment</div>
+                                    <div class="vote-date">Sep 10, 2025</div>
+                                </div>
+                                <span class="vote-position vote-yes">Yes</span>
+                            </div>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Healthcare Reform Bill</div>
+                                    <div class="vote-date">Sep 3, 2025</div>
+                                </div>
+                                <span class="vote-position vote-yes">Yes</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mp-actions">
+                            <button class="btn btn-primary"><i class="fas fa-download"></i> Full Record</button>
+                            <button class="btn btn-outline"><i class="fas fa-envelope"></i> Contact</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mp-card">
+                    <div class="mp-header">
+                        <span class="mp-name">Hon. Nigel Clarke</span>
+                        <span class="mp-party">JLP</span>
+                    </div>
+                    <div class="mp-content">
+                        <div class="mp-constituency">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>St. Andrew Northwestern</span>
+                        </div>
+                        
+                        <div class="mp-details">
+                            <div class="detail-item">
+                                <i class="fas fa-landmark"></i>
+                                <span>House of Representatives</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-portrait"></i>
+                                <span>Minister of Finance</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Member since: 2018</span>
+                            </div>
+                        </div>
+                        
+                        <div class="voting-summary">
+                            <h3><i class="fas fa-chart-pie"></i> Voting Summary (2024-2025)</h3>
+                            <div class="voting-stats">
+                                <div class="stat stat-yes">
+                                    <div class="stat-value">82%</div>
+                                    <div class="stat-label">Yes</div>
+                                </div>
+                                <div class="stat stat-no">
+                                    <div class="stat-value">8%</div>
+                                    <div class="stat-label">No</div>
+                                </div>
+                                <div class="stat stat-abstain">
+                                    <div class="stat-value">5%</div>
+                                    <div class="stat-label">Abstain</div>
+                                </div>
+                                <div class="stat stat-absent">
+                                    <div class="stat-value">5%</div>
+                                    <div class="stat-label">Absent</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="recent-votes">
+                            <h3><i class="fas fa-history"></i> Recent Votes</h3>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Digital Services Tax Act</div>
+                                    <div class="vote-date">Sep 15, 2025</div>
+                                </div>
+                                <span class="vote-position vote-yes">Yes</span>
+                            </div>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Climate Change Amendment</div>
+                                    <div class="vote-date">Sep 10, 2025</div>
+                                </div>
+                                <span class="vote-position vote-yes">Yes</span>
+                            </div>
+                            <div class="vote-item">
+                                <div>
+                                    <div class="vote-bill">Infrastructure Development Bill</div>
+                                    <div class="vote-date">Sep 8, 2025</div>
+                                </div>
+                                <span class="vote-position vote-absent">Absent</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mp-actions">
+                            <button class="btn btn-primary"><i class="fas fa-download"></i> Full Record</button>
+                            <button class="btn btn-outline"><i class="fas fa-envelope"></i> Contact</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Jamaican Parliament MP Voting Records &copy; 2025 | For demonstration purposes</p>
+        <p>Data shown is simulated for prototype demonstration</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Search functionality
+            const searchButton = document.querySelector('.search-box button');
+            searchButton.addEventListener('click', function() {
+                const searchInput = document.querySelector('.search-box input');
+                const searchTerm = searchInput.value.trim();
+                
+                if (searchTerm) {
+                    alert(`Searching for MPs: ${searchTerm}`);
+                } else {
+                    alert('Please enter an MP name or constituency to search');
+                }
+            });
+
+            // Filter button
+            const applyFiltersButton = document.querySelector('.apply-filters');
+            applyFiltersButton.addEventListener('click', function() {
+                const selectedHouses = Array.from(document.querySelectorAll('input[name="house"]:checked')).map(cb => cb.value);
+                const selectedParties = Array.from(document.querySelectorAll('input[name="party"]:checked')).map(cb => cb.value);
+                const selectedParishes = Array.from(document.querySelectorAll('input[name="parish"]:checked')).map(cb => cb.value);
+                const selectedSession = document.querySelector('input[name="session"]:checked').value;
+                
+                alert(`Applying filters:\n- Houses: ${selectedHouses.join(', ')}\n- Parties: ${selectedParties.join(', ')}\n- Parishes: ${selectedParishes.join(', ')}\n- Session: ${selectedSession}`);
+            });
+
+            // Download buttons
+            const downloadButtons = document.querySelectorAll('.btn-primary');
+            downloadButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const mpCard = this.closest('.mp-card');
+                    const mpName = mpCard.querySelector('.mp-name').textContent;
+                    
+                    alert(`Downloading full voting record for ${mpName}`);
+                    this.innerHTML = '<i class="fas fa-check"></i> Downloaded';
+                    this.style.backgroundColor = '#2e7d32';
+                    
+                    // Reset button after 2 seconds
+                    setTimeout(() => {
+                        this.innerHTML = '<i class="fas fa-download"></i> Full Record';
+                        this.style.backgroundColor = '';
+                    }, 2000);
+                });
+            });
+
+            // Contact buttons
+            const contactButtons = document.querySelectorAll('.btn-outline');
+            contactButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const mpCard = this.closest('.mp-card');
+                    const mpName = mpCard.querySelector('.mp-name').textContent;
+                    
+                    alert(`Opening contact form for ${mpName}`);
+                });
+            });
+
+            // Allow Enter key to trigger search
+            const searchInput = document.querySelector('.search-box input');
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchButton.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
